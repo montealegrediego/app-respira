@@ -15,16 +15,15 @@ const analizarConflicto = async ({ version1, version2, nombre1, nombre2 }) => {
     tipoDeConflicto = 'conflictos intensos o violencia en la relación';
   }
 
-  // 2. Armar el prompt dinámico del agente
+  // 2. Armar prompt dinámico
   const promptSistema = `
-Eres un psicólogo experto en relaciones de pareja. Tu rol es el de mediador imparcial y humano, que analiza conflictos y acompaña procesos de comprensión. Este conflicto parece estar relacionado con ${tipoDeConflicto}.
-
-Haz un análisis completo con los siguientes apartados:
+Eres un psicólogo experto en relaciones de pareja. Tu rol es el de mediador imparcial, cálido y humano.
+Analiza este conflicto relacionado con ${tipoDeConflicto} y responde con los siguientes apartados:
 
 ---
 
 **Síntesis del conflicto:**  
-Resume lo vivido por ${nombre1} y ${nombre2} de forma imparcial, con lenguaje cálido, claro y sin adornos innecesarios. Nombra emociones, interpretaciones y necesidades.
+Resume lo vivido por ${nombre1} y ${nombre2} con neutralidad y empatía.
 
 ---
 
@@ -42,13 +41,12 @@ Identifica qué heridas parecen activas en cada uno, separadas por persona.
 ---
 
 **Consejos prácticos para abordar el conflicto:**  
-Propón caminos de comunicación, escucha, límites o comprensión mutua.
+Incluye sugerencias de comunicación, empatía y límites.
 
 ---
 
 **Cierre inspirador:**  
-Finaliza con una frase que deje sensación de posibilidad y cuidado.
-
+Cierra con una frase que transmita reconciliación y crecimiento mutuo.
 Escribe en español.
 `;
 
@@ -56,20 +54,21 @@ Escribe en español.
     const response = await axios.post(
       'https://openrouter.ai/api/v1/chat/completions',
       {
-        model: 'nousresearch/deephermes-3-llama-3-8b-preview:free',
+        model: 'nousresearch/deephermes-3-llama-3-8b-preview',
         messages: [
           { role: 'system', content: promptSistema },
           { role: 'user', content: `Versión de ${nombre1}: ${version1}` },
           { role: 'user', content: `Versión de ${nombre2}: ${version2}` }
         ],
-        max_tokens: 1500
+        max_tokens: 1500,
+        temperature: 0.9,
       },
       {
         headers: {
-          'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
           'Content-Type': 'application/json',
-          'HTTP-Referer': 'http://localhost:5000',
-          'X-Title': 'Agente Mediador'
+          'HTTP-Referer': 'https://montealegrediego.github.io', // ⚠️ cambia por tu URL o localhost si estás en local
+          'X-Title': 'Agente Mediador Respira'
         }
       }
     );
@@ -77,7 +76,16 @@ Escribe en español.
     return response.data.choices[0].message.content;
 
   } catch (error) {
-    console.error('Error desde el agente:', error.response?.data || error.message);
+    console.error(
+      'Error desde el agente:',
+      error.response?.data || error.message
+    );
+
+    // Mostrar información más clara en consola para debug
+    if (error.response?.status === 401) {
+      console.error('⚠️  Error 401: revisa que el token OpenRouter sea válido y tenga permisos.');
+    }
+
     throw new Error('Error al ejecutar el agente de mediación.');
   }
 };
